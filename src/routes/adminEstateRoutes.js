@@ -16,19 +16,31 @@ import {
   uploadEstateGalleryImages,
   uploadEstateGalleryVideos,
   deleteEstateCover,
-  deleteEstateGalleryMedia
+  deleteEstateGalleryMedia,
+  uploadEstateMilestoneImages,
+  uploadEstateMilestoneVideos,
+  deleteEstateMilestoneMedia
 } from "../controllers/estateMediaController.js";
 
 import {
   authenticate,
   authorizeRoles
-} from "../middleware/authMiddleware.js";
+  } from "../middleware/authMiddleware.js";
+
+import {
+  assignEstateToDeveloper,
+  revokeEstateDeveloper
+} from "../controllers/professionalWorkspaceController.js";
 
 import {
   uploadEstateCoverImage,
   uploadEstateGalleryImages as uploadEstateGalleryImagesMiddleware,
   uploadEstateGalleryVideos as uploadEstateGalleryVideosMiddleware
 } from "../middleware/uploadMiddleware.js";
+
+import {
+  updateEstatePlotAllocations,
+} from "../controllers/estatePlotController.js";
 
 const router = Router();
 
@@ -75,6 +87,32 @@ router.delete(
 router.patch("/:id/publish", publishEstate);
 router.patch("/:id/archive", archiveEstate);
 router.patch("/:id/restore", restoreEstate);
+
+// Estate milestone media uploads.
+router.post(
+  "/:id/milestones/:milestoneId/media/images",
+  uploadEstateGalleryImagesMiddleware,
+  uploadEstateMilestoneImages
+);
+
+router.post(
+  "/:id/milestones/:milestoneId/media/videos",
+  uploadEstateGalleryVideosMiddleware,
+  uploadEstateMilestoneVideos
+);
+
+// Delete an individual milestone media item.
+router.delete(
+  "/:id/milestones/:milestoneId/media/:mediaId",
+  deleteEstateMilestoneMedia
+);
+// Estate plot allocation management.
+router.patch(
+  "/:id/plot-allocations/:stage",
+  updateEstatePlotAllocations
+);
+router.post("/:id/assignment", assignEstateToDeveloper);
+router.delete("/:id/assignment", revokeEstateDeveloper);
 
 // Estate editing and individual inspection.
 router.patch("/:id", updateEstate);

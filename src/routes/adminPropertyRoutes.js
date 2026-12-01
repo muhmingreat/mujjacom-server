@@ -1,6 +1,9 @@
 
 import { Router } from "express";
-
+import {
+  assignPropertyToAgent,
+  revokePropertyAgent
+} from "../controllers/professionalWorkspaceController.js";
 import {
   getPendingProperties,
   getAdminProperty,
@@ -40,7 +43,8 @@ router.patch("/:id/restore", restoreArchivedProperty);
 router.patch("/:id/unpublish", unpublishProperty);
 router.patch("/:id/republish", republishProperty);
 
-// Individual property inspection.
+router.post("/:id/assignment", assignPropertyToAgent);
+router.delete("/:id/assignment", revokePropertyAgent);
 router.get("/:id", getAdminProperty);
 
 export default router;

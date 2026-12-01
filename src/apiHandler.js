@@ -11,13 +11,13 @@ export default async function handler(req, res) {
         connectionPromise = connectDatabase().catch((error) => {
           connectionPromise = null;
           throw error;
-        });
+        })
       }
 
-      await connectionPromise;
+      await connectionPromise
     }
 
-    return app(req, res);
+    return app(req, res)
   } catch (error) {
     console.error("Vercel API database connection failed:", error.message);
 
@@ -25,6 +25,6 @@ export default async function handler(req, res) {
       success: false,
       message: "Database connection unavailable",
       status: "database_disconnected"
-    });
+    })
   }
-}
+};

@@ -1,6 +1,7 @@
 
 import mongoose from "mongoose";
 import Estate from "../models/Estate.js";
+import EstateAssignment from "../models/EstateAssignment.js";
 
 const ESTATE_TYPES = ["residential", "commercial", "mixed_use"];
 
@@ -82,9 +83,9 @@ export async function getPublicEstates(req, res, next) {
 
     const [estates, total] = await Promise.all([
       Estate.find(filter)
-        .select(
-          "name slug description estateType location developmentStatus coverImage gallery construction milestones amenities highlights publishedAt createdAt"
-        )
+     .select(
+  "name slug description estateType location developmentStatus coverImage gallery construction milestones amenities highlights plotAllocations publishedAt createdAt"
+)
         .sort(sortOption)
         .skip((currentPage - 1) * pageLimit)
         .limit(pageLimit)
@@ -137,7 +138,30 @@ export async function getPublicEstateBySlug(req, res, next) {
         message: "Estate not found."
       });
     }
+    const assignment = await EstateAssignment.findOne({
+      estate: estate._id,
+      status: "active"
+    })
+      .populate({
+        path: "developer",
+        match: {
+          role: "developer",
+          professionalStatus: "approved",
+          accountStatus: "active"
+        },
+        select: "firstName lastName role"
+      })
+      .lean();
 
+    estate.activeAssignment = assignment?.developer
+      ? {
+          developer: {
+            firstName: assignment.developer.firstName,
+            lastName: assignment.developer.lastName,
+            role: assignment.developer.role
+          }
+        }
+      : null;
     return res.status(200).json({
       success: true,
       data: estate

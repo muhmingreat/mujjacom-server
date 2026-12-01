@@ -1,6 +1,7 @@
 ﻿
 import mongoose from "mongoose";
 import Estate from "../models/Estate.js";
+import EstateAssignment from "../models/EstateAssignment.js";
 
 const DEVELOPMENT_STATUSES = [
   "under_construction",
@@ -172,9 +173,29 @@ export async function getAllAdminEstates(req, res, next) {
       Estate.countDocuments(filter)
     ]);
 
+    const assignments = await EstateAssignment.find({
+  estate: { $in: estates.map((estate) => estate._id) },
+  status: "active"
+})
+  .populate("developer", "firstName lastName email phone")
+  .lean();
+
+const assignmentMap = new Map(
+  assignments.map((assignment) => [
+    String(assignment.estate),
+    assignment
+  ])
+);
+
+const estatesWithAssignments = estates.map((estate) => ({
+  ...estate,
+  activeAssignment:
+    assignmentMap.get(String(estate._id)) || null
+}));
+
     return res.status(200).json({
       success: true,
-      data: estates,
+      data: estatesWithAssignments,
       pagination: {
         total,
         page: currentPage,

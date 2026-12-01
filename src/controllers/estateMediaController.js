@@ -384,3 +384,252 @@ export async function deleteEstateGalleryMedia(req, res, next) {
     next(error);
   }
 }
+
+
+// ==========================================
+// UPLOAD MILESTONE IMAGES
+// ==========================================
+
+export async function uploadEstateMilestoneImages(req, res, next) {
+  let uploadedAssets = [];
+
+  try {
+    const estate = await findEstate(req.params.id, res);
+    if (!estate) return;
+
+    const milestone = estate.milestones.id(req.params.milestoneId);
+
+    if (!milestone) {
+      return res.status(404).json({
+        success: false,
+        message: "Estate milestone not found."
+      });
+    }
+
+    const files = req.files || [];
+
+    if (!files.length) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select at least one milestone image."
+      });
+    }
+
+    const existingCount = milestone.media.filter(
+      (item) => item.type === "image"
+    ).length;
+
+    if (existingCount + files.length > 10) {
+      return res.status(400).json({
+        success: false,
+        message: "A milestone can have a maximum of 10 images."
+      });
+    }
+
+    const results = await Promise.allSettled(
+      files.map((file) => uploadEstateImage(file.buffer))
+    );
+
+    uploadedAssets = results
+      .filter((result) => result.status === "fulfilled")
+      .map((result) => result.value);
+
+    const failedUpload = results.some(
+      (result) => result.status === "rejected"
+    );
+
+    if (failedUpload) {
+      await cleanupUploadedAssets(
+        uploadedAssets.map((asset) => ({
+          publicId: asset.publicId,
+          type: "image"
+        }))
+      );
+
+      uploadedAssets = [];
+
+      throw (
+        results.find((result) => result.status === "rejected")?.reason ||
+        new Error("One or more milestone image uploads failed.")
+      );
+    }
+
+    milestone.media.push(
+      ...uploadedAssets.map((asset) => getUploadedMedia(asset, "image"))
+    );
+
+    estate.updatedBy = req.user?.id || req.user?._id;
+
+    await estate.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Milestone images uploaded successfully.",
+      data: {
+        milestoneId: milestone._id,
+        media: milestone.media
+      }
+    });
+  } catch (error) {
+    if (uploadedAssets.length) {
+      await cleanupUploadedAssets(
+        uploadedAssets.map((asset) => ({
+          publicId: asset.publicId,
+          type: "image"
+        }))
+      );
+    }
+
+    next(error);
+  }
+}
+
+// ==========================================
+// UPLOAD MILESTONE VIDEOS
+// ==========================================
+
+export async function uploadEstateMilestoneVideos(req, res, next) {
+  let uploadedAssets = [];
+
+  try {
+    const estate = await findEstate(req.params.id, res);
+    if (!estate) return;
+
+    const milestone = estate.milestones.id(req.params.milestoneId);
+
+    if (!milestone) {
+      return res.status(404).json({
+        success: false,
+        message: "Estate milestone not found."
+      });
+    }
+
+    const files = req.files || [];
+
+    if (!files.length) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select at least one milestone video."
+      });
+    }
+
+    const existingCount = milestone.media.filter(
+      (item) => item.type === "video"
+    ).length;
+
+    if (existingCount + files.length > 3) {
+      return res.status(400).json({
+        success: false,
+        message: "A milestone can have a maximum of 3 videos."
+      });
+    }
+
+    const results = await Promise.allSettled(
+      files.map((file) => uploadEstateVideo(file.buffer))
+    );
+
+    uploadedAssets = results
+      .filter((result) => result.status === "fulfilled")
+      .map((result) => result.value);
+
+    const failedUpload = results.some(
+      (result) => result.status === "rejected"
+    );
+
+    if (failedUpload) {
+      await cleanupUploadedAssets(
+        uploadedAssets.map((asset) => ({
+          publicId: asset.publicId,
+          type: "video"
+        }))
+      );
+
+      uploadedAssets = [];
+
+      throw (
+        results.find((result) => result.status === "rejected")?.reason ||
+        new Error("One or more milestone video uploads failed.")
+      );
+    }
+
+    milestone.media.push(
+      ...uploadedAssets.map((asset) => getUploadedMedia(asset, "video"))
+    );
+
+    estate.updatedBy = req.user?.id || req.user?._id;
+
+    await estate.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Milestone videos uploaded successfully.",
+      data: {
+        milestoneId: milestone._id,
+        media: milestone.media
+      }
+    });
+  } catch (error) {
+    if (uploadedAssets.length) {
+      await cleanupUploadedAssets(
+        uploadedAssets.map((asset) => ({
+          publicId: asset.publicId,
+          type: "video"
+        }))
+      );
+    }
+
+    next(error);
+  }
+}
+
+// ==========================================
+// DELETE MILESTONE MEDIA
+// ==========================================
+
+export async function deleteEstateMilestoneMedia(req, res, next) {
+  try {
+    const estate = await findEstate(req.params.id, res);
+    if (!estate) return;
+
+    const milestone = estate.milestones.id(req.params.milestoneId);
+
+    if (!milestone) {
+      return res.status(404).json({
+        success: false,
+        message: "Estate milestone not found."
+      });
+    }
+
+    const media = milestone.media.id(req.params.mediaId);
+
+    if (!media) {
+      return res.status(404).json({
+        success: false,
+        message: "Milestone media not found."
+      });
+    }
+
+    const { publicId, type } = media;
+
+    media.deleteOne();
+
+    estate.updatedBy = req.user?.id || req.user?._id;
+
+    await estate.save();
+
+    if (publicId) {
+      await deleteCloudinaryAsset(type, publicId);
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Milestone media removed successfully.",
+      data: {
+        milestoneId: milestone._id,
+        media: milestone.media
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+}

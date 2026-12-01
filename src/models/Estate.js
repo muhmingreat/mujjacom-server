@@ -23,7 +23,7 @@ const estateMediaSchema = new mongoose.Schema(
       default: "",
     },
   },
-  { _id: true }
+  { _id: true },
 );
 
 const estateMilestoneSchema = new mongoose.Schema(
@@ -60,7 +60,7 @@ const estateMilestoneSchema = new mongoose.Schema(
       default: [],
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 const estateSchema = new mongoose.Schema(
@@ -145,23 +145,22 @@ const estateSchema = new mongoose.Schema(
       index: true,
     },
 
-   coverImage: {
-  type: String,
-  default: "",
-  trim: true,
-},
+    coverImage: {
+      type: String,
+      default: "",
+      trim: true,
+    },
 
-coverImagePublicId: {
-  type: String,
-  default: "",
-  trim: true,
-},
+    coverImagePublicId: {
+      type: String,
+      default: "",
+      trim: true,
+    },
 
-gallery: {
-  type: [estateMediaSchema],
-  default: [],
-},
-
+    gallery: {
+      type: [estateMediaSchema],
+      default: [],
+    },
 
     construction: {
       startDate: {
@@ -198,6 +197,14 @@ gallery: {
       type: [String],
       default: [],
     },
+    plotAllocations: {
+      type: mongoose.Schema.Types.Mixed,
+      default: () => ({
+        land: {},
+        foundation: {},
+        completed: {},
+      }),
+    },
 
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
@@ -218,7 +225,7 @@ gallery: {
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 estateSchema.index({

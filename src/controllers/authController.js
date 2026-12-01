@@ -23,6 +23,8 @@ function createAccessToken(user) {
       expiresIn: env.jwtExpiresIn,
       issuer: "amanah-estates-api",
       audience: "amanah-estates-client",
+        algorithm: "HS256",
+
     },
   );
 }

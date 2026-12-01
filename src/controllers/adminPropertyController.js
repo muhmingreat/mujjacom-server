@@ -1,6 +1,7 @@
 
 import mongoose from "mongoose";
 import Property from "../models/Property.js";
+import PropertyAssignment from "../models/PropertyAssignment.js";
 
 const REVIEW_STATUSES = ["pending_review", "under_review"];
 const ARCHIVE_BLOCKED_STATUSES = ["reserved", "sold", "leased", "rented"];
@@ -392,6 +393,7 @@ export async function getAllAdminProperties(req, res, next) {
         : { createdAt: -1 };
 
     const [properties, total] = await Promise.all([
+      
       Property.find(filter)
         .populate("owner", "firstName lastName email phone")
         .sort(sortOption)
@@ -402,9 +404,29 @@ export async function getAllAdminProperties(req, res, next) {
       Property.countDocuments(filter)
     ]);
 
+    const assignments = await PropertyAssignment.find({
+  property: { $in: properties.map((property) => property._id) },
+  status: "active"
+})
+  .populate("agent", "firstName lastName email phone")
+  .lean();
+
+const assignmentMap = new Map(
+  assignments.map((assignment) => [
+    String(assignment.property),
+    assignment
+  ])
+);
+
+const propertiesWithAssignments = properties.map((property) => ({
+  ...property,
+  activeAssignment:
+    assignmentMap.get(String(property._id)) || null
+}));
+
     return res.json({
       success: true,
-      data: properties,
+      data: propertiesWithAssignments,
       pagination: {
         total,
         page: currentPage,

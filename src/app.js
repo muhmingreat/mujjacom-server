@@ -21,6 +21,12 @@ import adminTransactionRoutes from './routes/adminTransactionRoutes.js'
 import transactionRoutes from "./routes/transactionRoutes.js";
 import transactionPaymentRoutes from "./routes/transactionPaymentRoutes.js";
 import propertyDueDiligenceRoutes from "./routes/propertyDueDiligenceRoutes.js";
+import adminDashboardRoutes from "./routes/adminDashboardRoutes.js";
+import adminAnalyticsRoutes from "./routes/adminAnalyticsRoutes.js";
+import agentRoutes from "./routes/agentRoutes.js";
+import developerRoutes from "./routes/developerRoutes.js";
+import enquiryRoutes from "./routes/enquiryRoutes.js";
+import conversationRoutes from "./routes/conversationRoutes.js";
 
 
 const app = express();
@@ -50,12 +56,17 @@ app.use("/api/estates", publicEstateRoutes);
 app.use("/api/admin/applications", adminApplicationRoutes);
 app.use("/api/admin/members", adminMemberRoutes);
 app.use('/api/admin/transactions',adminTransactionRoutes )
+app.use("/api/admin/dashboard", adminDashboardRoutes);
 app.use("/api/transactions", transactionRoutes);
 app.use("/api/transaction-payments", transactionPaymentRoutes);
 app.use("/api/due-diligence", propertyDueDiligenceRoutes);
+app.use("/api/admin/analytics", adminAnalyticsRoutes);
+app.use("/api/agent", agentRoutes);
+app.use("/api/developer", developerRoutes);
+app.use("/api/enquiries", enquiryRoutes);
+app.use("/api/conversations", conversationRoutes);
 
-
-app.use("/api/auth", authRoutes);
+app.use("/api/auth", authRoutes)
 app.use(notFound);
 app.use(errorHandler);
 

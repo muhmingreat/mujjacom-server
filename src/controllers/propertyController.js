@@ -1,6 +1,7 @@
 
 import mongoose from "mongoose";
 import Property from "../models/Property.js";
+import PropertyAssignment from "../models/PropertyAssignment.js";
 
 const VALID_RECURRING_FREQUENCIES = [
   "monthly",
@@ -95,6 +96,31 @@ export async function getProperty(req, res, next) {
         message: "Property not found."
       });
     }
+
+        const assignment = await PropertyAssignment.findOne({
+      property: property._id,
+      status: "active"
+    })
+      .populate({
+        path: "agent",
+        match: {
+          role: "agent",
+          professionalStatus: "approved",
+          accountStatus: "active"
+        },
+        select: "firstName lastName role"
+      })
+      .lean();
+
+    property.activeAssignment = assignment?.agent
+      ? {
+          agent: {
+            firstName: assignment.agent.firstName,
+            lastName: assignment.agent.lastName,
+            role: assignment.agent.role
+          }
+        }
+      : null;
 
     res.json({ success: true, data: property });
   } catch (error) {
